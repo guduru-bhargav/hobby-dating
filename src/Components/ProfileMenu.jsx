@@ -5,7 +5,7 @@ import { NAV_ITEMS } from "../lib/nav";
 import "./ProfileMenu.css";
 
 // Desktop sidebar: brand, the viewer's mini profile, navigation and logout
-function ProfileMenu({ profile, unreadCount, activeView, onNavigate, onLogout }) {
+function ProfileMenu({ profile, badges = {}, activeView, onNavigate, onLogout }) {
   return (
     <div className="sidebar">
       <div className="sidebar-brand">
@@ -32,8 +32,8 @@ function ProfileMenu({ profile, unreadCount, activeView, onNavigate, onLogout })
           >
             <Icon name={item.icon} size={20} />
             <span>{item.label}</span>
-            {item.key === "messages" && unreadCount > 0 && (
-              <span className="count-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
+            {badges[item.badge] > 0 && (
+              <span className="count-badge">{badges[item.badge] > 99 ? "99+" : badges[item.badge]}</span>
             )}
           </button>
         ))}

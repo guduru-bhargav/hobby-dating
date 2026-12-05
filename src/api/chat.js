@@ -1,7 +1,17 @@
 import { supabase } from "../lib/supabase";
+import { PUBLIC_PROFILE_FIELDS } from "../lib/constants";
 
-// Profile fields that are safe to show next to a conversation or message
-const PUBLIC_PROFILE_FIELDS = "user_id, first_name, photo_1, photo_2, location_city, date_of_birth, dating_intent";
+// Postgres "insufficient privilege": an RLS policy refused the row
+const RLS_DENIED = "42501";
+
+const friendlyChatError = (error) => {
+  if (error?.code === RLS_DENIED) {
+    const friendly = new Error("You can message someone once you've both liked each other.");
+    friendly.cause = error;
+    return friendly;
+  }
+  return error;
+};
 
 // One conversation per pair of users. The DB has a unique index on the pair,
 // so a race between two inserts resolves to a single row.
@@ -33,13 +43,14 @@ export const getOrCreateConversation = async (meId, otherId) => {
       if (againError) throw againError;
       return again;
     }
-    throw error;
+    throw friendlyChatError(error);
   }
   return data;
 };
 
-// Inbox rows: each conversation joined with the other person's profile
-export const listConversations = async (meId) => {
+// Inbox rows: each conversation joined with the other person's profile.
+// Conversations with anyone in `hidden` (blocked either way) are left out.
+export const listConversations = async (meId, hidden = []) => {
   const { data: convos, error } = await supabase
     .from("conversations")
     .select("*")
@@ -49,14 +60,17 @@ export const listConversations = async (meId) => {
   if (error) throw error;
   if (!convos?.length) return [];
 
-  const otherIds = convos.map((c) => (c.user1 === meId ? c.user2 : c.user1));
+  const visible = convos.filter((c) => !hidden.includes(c.user1 === meId ? c.user2 : c.user1));
+  if (!visible.length) return [];
+
+  const otherIds = visible.map((c) => (c.user1 === meId ? c.user2 : c.user1));
   const { data: profiles, error: profileError } = await supabase
     .from("profiles")
     .select(PUBLIC_PROFILE_FIELDS)
     .in("user_id", otherIds);
   if (profileError) throw profileError;
 
-  return convos.map((c) => {
+  return visible.map((c) => {
     const otherId = c.user1 === meId ? c.user2 : c.user1;
     return { ...c, otherId, profile: profiles?.find((p) => p.user_id === otherId) || null };
   });
@@ -79,7 +93,7 @@ export const sendMessage = async (conversationId, senderId, text) => {
     .insert({ conversation_id: conversationId, sender_id: senderId, message: text })
     .select()
     .single();
-  if (error) throw error;
+  if (error) throw friendlyChatError(error);
 
   // Keep the inbox preview in sync. Failure here shouldn't hide a message that was sent —
   // but it's logged, since a silent failure here is exactly what makes the inbox look stuck
@@ -102,6 +116,12 @@ export const fetchUnreadConversationIds = async (userId) => {
     .eq("is_read", false);
   if (error) throw error;
   return new Set((data || []).map((n) => n.conversation_id).filter(Boolean));
+};
+
+// Read receipts: stamps read_at on the other person's messages in this conversation
+export const markConversationRead = async (conversationId) => {
+  const { error } = await supabase.rpc("mark_conversation_read", { conv: conversationId });
+  if (error) console.warn("Couldn't mark messages read:", error);
 };
 
 export const markNotificationsRead = async (userId, conversationId) => {

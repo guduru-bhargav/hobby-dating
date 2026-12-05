@@ -1,0 +1,15 @@
+{
+  "name": "Cherish — Hobby Dating",
+  "short_name": "Cherish",
+  "description": "Meet people who love what you love.",
+  "start_url": "/MainPage",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f5f9",
+  "theme_color": "#ff4d6d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -1,13 +1,160 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./SettingsMain.css";
 import Icon from "./Icon";
 import { supabase } from "../lib/supabase";
-import { errorMessage } from "../lib/utils";
+import { deleteMyAccount } from "../api/account";
+import { saveProfile } from "../api/profiles";
+import { listBlocked, unblockUser } from "../api/safety";
+import { errorMessage, photoOf } from "../lib/utils";
 
-const SUPPORT_EMAIL = "info@hda.com"; // same address shown in the site footer
+const DELETE_WORD = "DELETE";
 
-function SettingsMain({ me, onLogout }) {
+// People the viewer has blocked, with a way to unblock
+function BlockedList({ meId, onUnblocked }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listBlocked(meId)
+      .then((list) => !cancelled && setRows(list))
+      .catch((err) => !cancelled && setError(errorMessage(err, "Couldn't load blocked members.")));
+    return () => {
+      cancelled = true;
+    };
+  }, [meId]);
+
+  const unblock = async (id) => {
+    setBusyId(id);
+    setError("");
+    try {
+      await unblockUser(meId, id);
+      setRows((prev) => prev.filter((r) => r.blocked !== id));
+      onUnblocked?.(id);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't unblock. Try again."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (error) return <div className="form-error" role="alert">{error}</div>;
+  if (!rows) return <div className="spinner" />;
+  if (!rows.length) return <p className="set-muted">You haven't blocked anyone.</p>;
+
+  return (
+    <ul className="blocked-list">
+      {rows.map((r) => (
+        <li key={r.blocked}>
+          <img src={photoOf(r.profile, 1)} alt="" />
+          <span>
+            <strong>{r.profile?.first_name || "Former member"}</strong>
+            {r.profile?.location_city && <small>{r.profile.location_city}</small>}
+          </span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => unblock(r.blocked)}
+            disabled={busyId === r.blocked}>
+            {busyId === r.blocked ? "Unblocking…" : "Unblock"}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DeleteAccount({ me }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleDelete = async (e) => {
+    e.preventDefault();
+    if (typed !== DELETE_WORD) return;
+    setBusy(true);
+    setError("");
+    try {
+      await deleteMyAccount(me.id);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setBusy(false);
+      setError(errorMessage(err, "Couldn't delete your account. Please try again or contact support."));
+    }
+  };
+
+  return (
+    <div className="set-row danger-zone">
+      <div>
+        <span className="set-label">Delete account</span>
+        <p>
+          Permanently removes your profile, photos, likes, matches and messages. This can't be undone.
+        </p>
+        {open && (
+          <form className="delete-confirm" onSubmit={handleDelete}>
+            <label htmlFor="set-delete">Type <strong>{DELETE_WORD}</strong> to confirm</label>
+            <input id="set-delete" className="input" autoComplete="off" value={typed}
+              onChange={(e) => setTyped(e.target.value)} autoFocus />
+            {error && <div className="form-error" role="alert">{error}</div>}
+            <div className="delete-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)} disabled={busy}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-danger-solid" disabled={busy || typed !== DELETE_WORD}>
+                {busy ? "Deleting…" : "Delete my account"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+      {!open && (
+        <button type="button" className="btn btn-danger" onClick={() => setOpen(true)}>
+          <Icon name="trash" size={16} /> Delete account
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Pause: hide from Discover without deleting anything (Hinge / Bumble "snooze")
+function PauseProfile({ me, profile, onProfileUpdated }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const paused = !!profile?.is_paused;
+
+  const toggle = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      onProfileUpdated(await saveProfile(me.id, { is_paused: !paused }));
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't change that. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="set-row">
+      <div>
+        <span className="set-label">Pause my profile</span>
+        <p>
+          {paused
+            ? "You're hidden from Discover. Your matches and chats still work."
+            : "Take a break: hide from Discover while keeping your matches and chats."}
+        </p>
+        {error && <div className="form-error" role="alert">{error}</div>}
+      </div>
+      <button type="button" role="switch" aria-checked={paused} aria-label="Pause my profile"
+        className={`switch ${paused ? "on" : ""}`} onClick={toggle} disabled={busy || !profile}>
+        <span />
+      </button>
+    </div>
+  );
+}
+
+function SettingsMain({ me, profile, onProfileUpdated, onLogout, onUnblocked }) {
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,15 +220,13 @@ function SettingsMain({ me, onLogout }) {
             <strong>{me.email}</strong>
           </div>
         </div>
-        <div className="set-row danger-zone">
-          <div>
-            <span className="set-label">Delete account</span>
-            <p>Deleting your account removes your profile, photos and messages. Email us and we'll take care of it.</p>
-          </div>
-          <a className="btn btn-danger" href={`mailto:${SUPPORT_EMAIL}?subject=Delete my account`}>
-            Request deletion
-          </a>
-        </div>
+        <PauseProfile me={me} profile={profile} onProfileUpdated={onProfileUpdated} />
+        <DeleteAccount me={me} />
+      </section>
+
+      <section className="set-card">
+        <h3>Blocked members</h3>
+        <BlockedList meId={me.id} onUnblocked={onUnblocked} />
       </section>
 
       <section className="set-card">
@@ -118,7 +263,9 @@ function SettingsMain({ me, onLogout }) {
         <h3>Help & safety</h3>
         <ul className="set-links">
           <li><Link to="/contact"><Icon name="mail" size={18} /> Contact support</Link></li>
-          <li><Link to="/about"><Icon name="shield" size={18} /> How we keep members safe</Link></li>
+          <li><Link to="/guidelines"><Icon name="shield" size={18} /> Community guidelines & safety tips</Link></li>
+          <li><Link to="/privacy"><Icon name="lock" size={18} /> Privacy policy</Link></li>
+          <li><Link to="/terms"><Icon name="flag" size={18} /> Terms of service</Link></li>
         </ul>
       </section>
 

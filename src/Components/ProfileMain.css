@@ -236,3 +236,13 @@
     text-align: center;
   }
 }
+
+.profile-bio {
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+
+.profile-prompts {
+  display: grid;
+  gap: 10px;
+}

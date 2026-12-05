@@ -62,6 +62,7 @@ function Signup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [agreed, setAgreed] = useState(false);
 
   const update = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
 
@@ -120,7 +121,9 @@ function Signup() {
   const handleDetails = async (e) => {
     e.preventDefault();
     setError("");
-    const problem = validateForm(form, photos);
+    const problem =
+      validateForm(form, photos) ||
+      (!agreed ? "Please confirm you're 18+ and agree to the terms and privacy policy." : null);
     if (problem) {
       setError(problem);
       return;
@@ -397,14 +400,20 @@ function Signup() {
           {photos.length < MIN_PHOTOS && ` — add ${MIN_PHOTOS - photos.length} more`}
         </p>
 
+        <label className="auth-consent">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <span>
+            I'm {MIN_AGE} or older and I agree to the <Link to="/terms" target="_blank">Terms</Link>,{" "}
+            <Link to="/privacy" target="_blank">Privacy policy</Link> and{" "}
+            <Link to="/guidelines" target="_blank">Community guidelines</Link>.
+          </span>
+        </label>
+
         {error && <div className="form-error" role="alert">{error}</div>}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
           {busy ? "Working…" : "Continue"}
         </button>
-        <p className="auth-hint">
-          By continuing you agree to our terms and confirm you are {MIN_AGE} or older.
-        </p>
       </form>
     </AuthLayout>
   );

@@ -3,18 +3,19 @@ import { Link, useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 import Icon from "./Icon";
 import { supabase } from "../lib/supabase";
+import { SUPPORT_EMAIL } from "../lib/constants";
 
 const FEATURES = [
   { icon: "heart", title: "Match on interests", text: "Hobbies and what you're looking for come first, so every match has something to talk about." },
-  { icon: "shield", title: "Safety first", text: "Every account confirms its email address, and only the profile you publish is visible to others." },
-  { icon: "chat", title: "Real conversations", text: "Private one-to-one chat that updates live, with no waiting for a reply to load." },
-  { icon: "filter", title: "Filters that work", text: "Narrow by age, city, hobbies and more. Pass on anyone who isn't right for you." },
+  { icon: "shield", title: "Safety first", text: "Email-verified accounts, one-tap report and block, and your exact location is never shown." },
+  { icon: "chat", title: "Only mutual matches", text: "Nobody can message you unless you've both liked each other. No unsolicited inboxes." },
+  { icon: "filter", title: "Filters that work", text: "Narrow by age, city and hobbies. People who share your hobbies show up first." },
 ];
 
 const STEPS = [
-  { n: "01", title: "Create your profile", text: "Add two photos, a few hobbies and what you're looking for." },
-  { n: "02", title: "Discover people", text: "Like or pass on people whose interests overlap with yours." },
-  { n: "03", title: "Start a conversation", text: "When you match, say hi. It's a one-to-one chat from the first message." },
+  { n: "01", title: "Create your profile", text: "Add photos, your hobbies, a short bio and a prompt or two." },
+  { n: "02", title: "Discover people", text: "Like or pass. See who already likes you and like them back to match." },
+  { n: "03", title: "Start a conversation", text: "Once you match, break the ice with a hobby you share." },
 ];
 
 // Decorative sample cards. These are stock photos, not members.
@@ -154,7 +155,10 @@ export default function Dashboard() {
           <Link to="/services">Services</Link>
           <Link to="/why-us">Why us</Link>
           <Link to="/contact">Contact</Link>
-          <a href="mailto:info@hda.com">info@hda.com</a>
+          <Link to="/guidelines">Safety</Link>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
         </div>
         <small>© {new Date().getFullYear()} Cherish. All rights reserved.</small>
       </footer>

@@ -28,7 +28,13 @@ const ProtectedRoute = ({ children }) => {
     return () => listener?.subscription?.unsubscribe();
   }, []);
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) {
+    return (
+      <div className="app-loading">
+        <div className="spinner" aria-label="Loading" />
+      </div>
+    );
+  }
 
   return session ? children : <Navigate to="/login" />;
 };

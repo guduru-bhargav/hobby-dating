@@ -122,3 +122,64 @@
 .inbox .form-error {
   margin: 8px;
 }
+
+/* New matches strip (matched, no messages yet) */
+.match-strip {
+  display: grid;
+  gap: 10px;
+  padding: 4px 4px 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+
+.match-strip-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.match-strip-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.match-chip {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  flex: none;
+  width: 68px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.match-chip img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  padding: 2px;
+  background: var(--brand-gradient);
+  border: 2px solid var(--surface);
+  box-sizing: content-box;
+}
+
+.match-chip span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.match-chip.active span {
+  color: var(--brand);
+}

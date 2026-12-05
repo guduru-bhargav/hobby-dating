@@ -59,3 +59,45 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Bio and prompts */
+.pe-textarea {
+  resize: vertical;
+  min-height: 64px;
+  line-height: 1.45;
+}
+
+.pe-counter {
+  justify-self: end;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.pe-prompts {
+  display: grid;
+  gap: 14px;
+}
+
+.pe-prompts:empty {
+  display: none;
+}
+
+.pe-prompt {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.pe-prompt-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pe-prompt-head .input {
+  font-weight: 600;
+}

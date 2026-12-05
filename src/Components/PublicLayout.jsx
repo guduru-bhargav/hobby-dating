@@ -45,7 +45,9 @@ function PublicLayout({ children }) {
           </div>
           <div className="pub-footer-links">
             {SITE_LINKS.map((l) => <Link key={l.to} to={l.to}>{l.label}</Link>)}
-            <Link to="/signup">Join free</Link>
+            <Link to="/guidelines">Safety</Link>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
           </div>
         </div>
         <small>© {new Date().getFullYear()} Cherish. All rights reserved.</small>

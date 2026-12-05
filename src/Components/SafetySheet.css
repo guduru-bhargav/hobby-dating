@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Report / block sheet
+   ========================================================================== */
+.safety-backdrop {
+  z-index: 70;
+}
+
+.safety-sheet {
+  width: 100%;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: pop-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.safety-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.safety-head h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.safety-menu,
+.safety-form,
+.safety-done {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px 22px;
+}
+
+.safety-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  color: var(--ink);
+}
+
+.safety-option:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+.safety-option span {
+  display: grid;
+  gap: 2px;
+}
+
+.safety-option small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.safety-option.danger,
+.safety-option.danger strong {
+  color: var(--danger);
+}
+
+.safety-reasons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.safety-reasons legend {
+  margin-bottom: 8px;
+}
+
+.safety-reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+
+.safety-reason.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.safety-reason input,
+.safety-check input {
+  accent-color: var(--brand);
+}
+
+.safety-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.safety-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.safety-done {
+  text-align: center;
+}
+
+.safety-done-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 4px auto;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.safety-done p {
+  color: var(--ink-2);
+}

@@ -47,28 +47,25 @@
   object-fit: cover;
 }
 
-.feed-like {
+.feed-badge {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 10px;
   z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(10, 10, 14, 0.5);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.55);
   color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
   backdrop-filter: blur(4px);
-  transition: transform 0.15s ease, background 0.15s ease;
+  pointer-events: none;
 }
 
-.feed-like:hover:not(:disabled) {
-  transform: scale(1.08);
-}
-
-.feed-like.liked {
+.feed-badge.match {
   background: var(--brand-gradient);
 }
 
@@ -106,9 +103,38 @@
   padding: 4px 10px;
 }
 
-.feed-message {
-  margin: 10px 14px 14px;
+.feed-note {
+  color: var(--brand) !important;
+  font-weight: 600;
+}
+
+.feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 10px 14px 14px;
+}
+
+.feed-actions .btn {
+  flex: 1;
   justify-content: center;
+}
+
+.feed-pass {
+  flex: none;
+  border: 1px solid var(--line);
+}
+
+.liked-btn {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.chip.chip-shared {
+  background: var(--brand-soft);
+  border-color: rgba(255, 77, 109, 0.35);
+  color: var(--brand);
 }
 
 .deck-dots {
@@ -403,4 +429,133 @@
     from { transform: translateY(40px); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
+}
+
+/* Profile detail: tags, bio and prompts */
+.pp-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-tags:empty {
+  display: none;
+}
+
+.pill-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pill-soft.match {
+  background: var(--brand-gradient);
+  color: #fff;
+}
+
+.detail-shared {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.detail-bio {
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+
+.prompt-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.prompt-card span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.prompt-card p {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+
+.detail-safety {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.detail-safety:hover {
+  color: var(--danger);
+}
+
+.match-avatars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.match-avatars img {
+  width: 84px;
+  height: 84px;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: var(--shadow);
+}
+
+.match-avatars .match-hearts {
+  width: 48px;
+  height: 48px;
+  margin: 0 -14px;
+  z-index: 1;
+  border: 3px solid var(--surface);
+}
+
+/* Activity indicator next to a name */
+.active-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 2px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #86efac;
+}
+
+.active-dot.now {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
 }

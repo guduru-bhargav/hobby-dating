@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 import { saveProfile } from "../api/profiles";
 import {
+  BIO_MAX,
   CITIES,
   DATING_INTENTS,
   GENDERS,
   GENDER_PREFERENCES,
   HOBBIES,
   MAX_PHOTOS,
+  MAX_PROMPTS,
   MIN_AGE,
   MIN_PHOTOS,
+  PROMPT_ANSWER_MAX,
+  PROMPT_QUESTIONS,
 } from "../lib/constants";
 import {
   calculateAge,
@@ -35,6 +39,8 @@ const fromProfile = (p) => ({
   dating_intent: p?.dating_intent || "",
   // Keep hobbies that aren't in the preset list, so editing never silently drops them
   hobbies: parseHobbies(p?.hobbies),
+  bio: p?.bio || "",
+  prompts: Array.isArray(p?.prompts) ? p.prompts.map((x) => ({ q: x.q || "", a: x.a || "" })) : [],
 });
 
 // The profile's existing photos, as items the multi-photo picker can show and let you remove
@@ -57,6 +63,20 @@ function ProfileEdit({ me, profile, onSaved, onCancel, cancelLabel = "Cancel" })
       ...prev,
       hobbies: prev.hobbies.includes(h) ? prev.hobbies.filter((x) => x !== h) : [...prev.hobbies, h],
     }));
+
+  const updatePrompt = (index, key, value) =>
+    setForm((prev) => ({
+      ...prev,
+      prompts: prev.prompts.map((p, i) => (i === index ? { ...p, [key]: value } : p)),
+    }));
+  const addPrompt = () =>
+    setForm((prev) => {
+      const used = new Set(prev.prompts.map((p) => p.q));
+      const q = PROMPT_QUESTIONS.find((x) => !used.has(x)) || PROMPT_QUESTIONS[0];
+      return { ...prev, prompts: [...prev.prompts, { q, a: "" }] };
+    });
+  const removePrompt = (index) =>
+    setForm((prev) => ({ ...prev, prompts: prev.prompts.filter((_, i) => i !== index) }));
 
   const addPhoto = (file) =>
     setPhotos((prev) => (prev.length >= MAX_PHOTOS ? prev : [...prev, { id: crypto.randomUUID(), file, name: file.name }]));
@@ -87,6 +107,10 @@ function ProfileEdit({ me, profile, onSaved, onCancel, cancelLabel = "Cancel" })
     if (!form.dating_intent) return "Please choose what you're looking for.";
     if (form.hobbies.length === 0) return "Pick at least one hobby.";
     if (photos.length < MIN_PHOTOS) return `Add at least ${MIN_PHOTOS} photos.`;
+    if (form.bio.length > BIO_MAX) return `Keep your bio under ${BIO_MAX} characters.`;
+    if (new Set(form.prompts.map((p) => p.q)).size !== form.prompts.length) {
+      return "Each prompt can only be used once.";
+    }
     return null;
   };
 
@@ -111,6 +135,11 @@ function ProfileEdit({ me, profile, onSaved, onCancel, cancelLabel = "Cancel" })
         pin_code: form.pin_code.trim(),
         dating_intent: form.dating_intent,
         hobbies: joinHobbies(form.hobbies),
+        bio: form.bio.trim() || null,
+        // Unanswered prompts are dropped rather than saved empty
+        prompts: form.prompts
+          .map((p) => ({ q: p.q, a: p.a.trim() }))
+          .filter((p) => p.q && p.a),
       };
       if (geo.status === "done") {
         fields.latitude = geo.lat;
@@ -169,6 +198,49 @@ function ProfileEdit({ me, profile, onSaved, onCancel, cancelLabel = "Cancel" })
           {photos.length} of {MAX_PHOTOS} added
           {photos.length < MIN_PHOTOS && ` — add ${MIN_PHOTOS - photos.length} more`}
         </p>
+      </section>
+
+      <section className="pe-card">
+        <h3>Bio</h3>
+        <p className="pe-sub">A few lines about you. Profiles with a bio get noticed more.</p>
+        <textarea className="input pe-textarea" rows={3} maxLength={BIO_MAX} aria-label="Bio"
+          placeholder="Weekend trekker, amateur baker, always up for a board game night…"
+          value={form.bio} onChange={(e) => update("bio", e.target.value)} />
+        <p className="pe-counter">{form.bio.length}/{BIO_MAX}</p>
+      </section>
+
+      <section className="pe-card">
+        <h3>Prompts</h3>
+        <p className="pe-sub">Answer up to {MAX_PROMPTS}. They give people an easy way to start a chat.</p>
+        <div className="pe-prompts">
+          {form.prompts.map((p, i) => {
+            const usedElsewhere = new Set(form.prompts.filter((_, j) => j !== i).map((x) => x.q));
+            const options = [...new Set([p.q, ...PROMPT_QUESTIONS])].filter((q) => q && !usedElsewhere.has(q));
+            return (
+              <div key={i} className="pe-prompt">
+                <div className="pe-prompt-head">
+                  <select className="input" value={p.q} aria-label={`Prompt ${i + 1}`}
+                    onChange={(e) => updatePrompt(i, "q", e.target.value)}>
+                    {options.map((q) => <option key={q} value={q}>{q}</option>)}
+                  </select>
+                  <button type="button" className="icon-btn" onClick={() => removePrompt(i)}
+                    aria-label={`Remove prompt ${i + 1}`}>
+                    <Icon name="trash" size={16} />
+                  </button>
+                </div>
+                <textarea className="input pe-textarea" rows={2} maxLength={PROMPT_ANSWER_MAX}
+                  placeholder="Your answer" aria-label={`Answer to: ${p.q}`}
+                  value={p.a} onChange={(e) => updatePrompt(i, "a", e.target.value)} />
+                <p className="pe-counter">{p.a.length}/{PROMPT_ANSWER_MAX}</p>
+              </div>
+            );
+          })}
+        </div>
+        {form.prompts.length < MAX_PROMPTS && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={addPrompt}>
+            + Add a prompt
+          </button>
+        )}
       </section>
 
       <section className="pe-card pe-grid">

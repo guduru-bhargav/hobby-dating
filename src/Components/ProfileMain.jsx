@@ -3,7 +3,7 @@ import "./ProfileMain.css";
 import Icon from "./Icon";
 import ProfileEdit from "./ProfileEdit";
 import { DATING_INTENTS, GENDERS } from "../lib/constants";
-import { calculateAge, parseHobbies, photoOf, rawPhotos } from "../lib/utils";
+import { calculateAge, parseHobbies, photoOf, promptsOf, rawPhotos } from "../lib/utils";
 
 // Fields that make a profile look complete on Discover
 const COMPLETENESS = [
@@ -16,6 +16,8 @@ const COMPLETENESS = [
   (p) => parseHobbies(p.hobbies).length > 0,
   (p) => !!p.photo_1,
   (p) => !!p.photo_2,
+  (p) => !!p.bio?.trim(),
+  (p) => promptsOf(p).length > 0,
 ];
 
 const RING_RADIUS = 38;
@@ -60,6 +62,7 @@ function ProfileMain({ me, profile, onProfileUpdated }) {
   const age = calculateAge(profile.date_of_birth);
   const hobbies = parseHobbies(profile.hobbies);
   const photos = rawPhotos(profile);
+  const prompts = promptsOf(profile);
   const done = COMPLETENESS.filter((check) => check(profile)).length;
   const percent = Math.round((done / COMPLETENESS.length) * 100);
   const intent = DATING_INTENTS.find((d) => d.value === profile.dating_intent)?.label;
@@ -119,10 +122,37 @@ function ProfileMain({ me, profile, onProfileUpdated }) {
               <p>
                 {percent >= 100
                   ? "Your profile is complete — nice work."
-                  : "Finish your profile to appear in more searches."}
+                  : !profile.bio?.trim()
+                    ? "Add a bio — it's the first thing people read after your photos."
+                    : prompts.length === 0
+                      ? "Answer a prompt to give people an easy way to start a chat."
+                      : "Finish your profile to appear in more searches."}
               </p>
             </div>
           </article>
+
+          <article className="detail-card">
+            <h4>Bio</h4>
+            {profile.bio?.trim() ? (
+              <p className="profile-bio">{profile.bio}</p>
+            ) : (
+              <p className="pp-muted">No bio yet. Tap Edit profile to add a few lines about you.</p>
+            )}
+          </article>
+
+          {prompts.length > 0 && (
+            <article className="detail-card">
+              <h4>Prompts</h4>
+              <div className="profile-prompts">
+                {prompts.map((p) => (
+                  <div key={p.q} className="prompt-card">
+                    <span>{p.q}</span>
+                    <p>{p.a}</p>
+                  </div>
+                ))}
+              </div>
+            </article>
+          )}
 
           {photos.length > 0 && (
             <article className="detail-card">

@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
-import { MAX_PHOTO_BYTES } from "./constants";
+import { DATING_INTENTS, MAX_PHOTO_BYTES } from "./constants";
+import { compressImage } from "./image";
 
 // Age in whole years from a yyyy-mm-dd string
 export const calculateAge = (dob) => {
@@ -77,7 +78,8 @@ export const validatePhoto = (file) => {
 };
 
 // Uploads to the public "profiles" bucket under the user's own folder
-export const uploadPhoto = async (userId, file, slot) => {
+export const uploadPhoto = async (userId, original, slot) => {
+  const file = await compressImage(original);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = `${userId}/${slot}_${Date.now()}.${ext}`;
   const { error } = await supabase.storage.from("profiles").upload(path, file, {
@@ -101,3 +103,21 @@ export const displayPhotoName = (url) => {
     return "Photo";
   }
 };
+
+export const intentLabel = (value) => DATING_INTENTS.find((d) => d.value === value)?.label;
+
+// Answered prompts only, in the order the member chose
+export const promptsOf = (profile) =>
+  (Array.isArray(profile?.prompts) ? profile.prompts : []).filter((p) => p?.q && p?.a?.trim());
+
+// Coarse activity label, Hinge/Bumble style. Exact times are never shown.
+export const activityLabel = (iso) => {
+  if (!iso) return null;
+  const mins = (Date.now() - new Date(iso).getTime()) / 60000;
+  if (mins < 15) return "Active now";
+  if (mins < 60 * 24) return "Active today";
+  if (mins < 60 * 24 * 7) return "Active this week";
+  return null;
+};
+
+export const distanceLabel = (km) => (km == null ? null : km <= 1 ? "Less than 1 km away" : `${km} km away`);

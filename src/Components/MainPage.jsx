@@ -4,18 +4,21 @@ import "./MainPage.css";
 import { supabase } from "../lib/supabase";
 import { getProfileByUserId } from "../api/profiles";
 import { countUnreadNotifications } from "../api/chat";
+import { fetchSwipeState, pendingLikeIds } from "../api/discover";
+import { fetchHiddenIds } from "../api/safety";
 import { errorMessage } from "../lib/utils";
 
 import ProfileMenu from "./ProfileMenu";
 import BottomNav from "./BottomNav";
 import Discover from "./Discover";
+import LikesYou from "./LikesYou";
 import ChatList from "./ChatList";
 import ChatBox from "./ChatBox";
 import ProfileMain from "./ProfileMain";
 import ProfileEdit from "./ProfileEdit";
 import SettingsMain from "./SettingsMain";
 
-// Views: discover | messages | profile | settings
+// Views: discover | likes | messages | profile | settings
 function MainPage() {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
@@ -25,6 +28,9 @@ function MainPage() {
   const [view, setView] = useState("discover");
   const [chatTarget, setChatTarget] = useState(null); // profile row of the person being messaged
   const [unread, setUnread] = useState(0);
+  const [likesCount, setLikesCount] = useState(0);
+  // Everyone blocked in either direction; hidden from every list in the app
+  const [hiddenIds, setHiddenIds] = useState([]);
 
   // Who is logged in, and their profile row
   useEffect(() => {
@@ -37,11 +43,15 @@ function MainPage() {
           navigate("/login", { replace: true });
           return;
         }
-        const { data, error } = await getProfileByUserId(user.id);
+        const [{ data, error }, hidden] = await Promise.all([
+          getProfileByUserId(user.id),
+          fetchHiddenIds(),
+        ]);
         if (error) throw error;
         if (!cancelled) {
           setMe(user);
           setProfile(data);
+          setHiddenIds(hidden);
         }
       } catch (err) {
         if (!cancelled) setLoadError(errorMessage(err, "Couldn't load your account."));
@@ -53,6 +63,26 @@ function MainPage() {
       cancelled = true;
     };
   }, [navigate]);
+
+  // "Active today" for others: stamp last_active_at when the app opens or comes back into view
+  useEffect(() => {
+    if (!me?.id) return;
+    const touch = () => {
+      if (document.visibilityState === "visible") {
+        supabase.rpc("touch_last_active").then(({ error }) => {
+          if (error) console.warn("Couldn't update activity:", error);
+        });
+      }
+    };
+    touch();
+    document.addEventListener("visibilitychange", touch);
+    return () => document.removeEventListener("visibilitychange", touch);
+  }, [me?.id]);
+
+  // Unread count in the browser tab, like every messaging app
+  useEffect(() => {
+    document.title = unread > 0 ? `(${unread}) Cherish` : "Cherish — Hobby Dating";
+  }, [unread]);
 
   // Unread message badge, kept live by notification inserts and updates
   const refreshUnread = useCallback(async () => {
@@ -79,6 +109,40 @@ function MainPage() {
       supabase.removeChannel(channel);
     };
   }, [me?.id, refreshUnread]);
+
+  // "Likes you" badge: people who liked the viewer and are still waiting on an answer
+  const refreshLikes = useCallback(async () => {
+    if (!me?.id) return;
+    try {
+      setLikesCount(pendingLikeIds(await fetchSwipeState(me.id), hiddenIds).length);
+    } catch {
+      setLikesCount(0);
+    }
+  }, [me?.id, hiddenIds]);
+
+  useEffect(() => {
+    if (!me?.id) return;
+    refreshLikes();
+    const channel = supabase
+      .channel(`likes_${me.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "swipes", filter: `to_user=eq.${me.id}` },
+        refreshLikes
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [me?.id, refreshLikes]);
+
+  // After a block: hide that person everywhere and close their chat if it's open
+  const handleBlocked = (userId) => {
+    setHiddenIds((prev) => (prev.includes(userId) ? prev : [...prev, userId]));
+    setChatTarget((current) => (current?.user_id === userId ? null : current));
+  };
+
+  const handleUnblocked = (userId) => setHiddenIds((prev) => prev.filter((id) => id !== userId));
 
   const openChat = (otherProfile) => {
     setChatTarget(otherProfile);
@@ -122,10 +186,19 @@ function MainPage() {
   }
 
   const isMessages = view === "messages";
+  const badges = { messages: unread, likes: likesCount };
 
   let content;
   if (view === "discover") {
-    content = <Discover profile={profile} onMessage={openChat} />;
+    content = (
+      <Discover profile={profile} hiddenIds={hiddenIds} onMessage={openChat}
+        onBlocked={handleBlocked} onSwipesChanged={refreshLikes} />
+    );
+  } else if (view === "likes") {
+    content = (
+      <LikesYou profile={profile} hiddenIds={hiddenIds} onMessage={openChat}
+        onBlocked={handleBlocked} onSwipesChanged={refreshLikes} />
+    );
   } else if (view === "messages") {
     content = (
       <div className={`messages-layout ${chatTarget ? "has-chat" : ""}`}>
@@ -135,6 +208,7 @@ function MainPage() {
           </header>
           <ChatList
             meId={me.id}
+            hiddenIds={hiddenIds}
             selectedId={chatTarget?.user_id}
             onSelect={(p) => setChatTarget(p)}
           />
@@ -144,14 +218,16 @@ function MainPage() {
             <ChatBox
               key={chatTarget.user_id}
               meId={me.id}
+              viewer={profile}
               profile={chatTarget}
               onBack={() => setChatTarget(null)}
               onRead={refreshUnread}
+              onBlocked={handleBlocked}
             />
           ) : (
             <div className="chat-placeholder">
               <h3>Select a conversation</h3>
-              <p>Pick someone from the list, or message a match from Discover.</p>
+              <p>Pick a match or a conversation from the list.</p>
             </div>
           )}
         </div>
@@ -160,7 +236,10 @@ function MainPage() {
   } else if (view === "profile") {
     content = <ProfileMain me={me} profile={profile} onProfileUpdated={setProfile} />;
   } else {
-    content = <SettingsMain me={me} onLogout={handleLogout} />;
+    content = (
+      <SettingsMain me={me} profile={profile} onProfileUpdated={setProfile}
+        onLogout={handleLogout} onUnblocked={handleUnblocked} />
+    );
   }
 
   return (
@@ -168,7 +247,7 @@ function MainPage() {
       <aside className="app-sidebar">
         <ProfileMenu
           profile={profile}
-          unreadCount={unread}
+          badges={badges}
           activeView={view}
           onNavigate={setView}
           onLogout={handleLogout}
@@ -179,7 +258,7 @@ function MainPage() {
         {content}
       </main>
 
-      <BottomNav activeView={view} onNavigate={setView} unreadCount={unread} />
+      <BottomNav activeView={view} onNavigate={setView} badges={badges} />
     </div>
   );
 }

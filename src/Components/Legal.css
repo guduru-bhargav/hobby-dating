@@ -1,0 +1,23 @@
+/* Long-form legal and policy pages */
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.legal h2 {
+  margin: 28px 0 8px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  scroll-margin-top: 90px;
+}
+
+.legal ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+}
+
+.legal p + p {
+  margin-top: 10px;
+}

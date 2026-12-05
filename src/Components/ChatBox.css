@@ -92,7 +92,7 @@
 .chat-intro {
   margin: auto;
   gap: 12px;
-  max-width: 280px;
+  max-width: 360px;
 }
 
 .bubble-row {
@@ -175,4 +175,56 @@
   .chat-back {
     display: inline-grid;
   }
+}
+
+/* Typing indicator */
+.chat-typing-label {
+  color: var(--success) !important;
+  font-weight: 600;
+}
+
+.typing-bubble {
+  display: flex;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.typing-bubble i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+
+.typing-bubble i:nth-child(2) { animation-delay: 0.15s; }
+.typing-bubble i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Suggested openers in an empty chat */
+.icebreakers {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 6px;
+}
+
+.icebreaker {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.icebreaker:hover {
+  border-color: var(--brand);
+  color: var(--brand);
 }
